@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>温馨提示弹窗（复刻Python效果）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", sans-serif;
+        }
+        body {
+            background: #fff;
+            overflow: hidden; /* 避免滚动条干扰 */
+        }
+        /* 复刻Python的小弹窗样式：250x60尺寸、文字居中、背景色等 */
+        .tip-window {
+            position: fixed;
+            width: 250px;
+            height: 60px;
+            border: 1px solid #eee; /* 模拟tkinter默认边框 */
+            border-radius: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: #333;
+            z-index: 9999; /* 窗口置顶，和Python一致 */
+        }
+        /* 调整后：开始按钮居中显示 */
+        #start-btn {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%); /* 水平+垂直居中 */
+            padding: 12px 24px; /* 适当放大按钮，提升点击体验 */
+            background: #409eff;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            z-index: 10000; /* 按钮在弹窗之上，避免被遮挡 */
+            transition: background 0.3s;
+        }
+        #start-btn:hover {
+            background: #66b1ff;
+        }
+        #start-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <button id="start-btn">如果不开心，你就拍拍手</button>
+
+    <script>
+        // 1. 完全复用原Python的提示语列表
+        const tips = [
+            '多喝水哦~', '保持微笑呀', '每天都要元气满满',
+            '记得吃水果', '保持好心情', '好好爱自己', '我想你了',
+            '梦想成真', '期待下一次见面', '金榜题名',
+            '顺顺利利', '早点休息', '愿所有烦恼都消失',
+            '别熬夜', '今天过得开心嘛', '天冷了，多穿衣服'
+        ];
+
+        // 2. 完全复用原Python的背景色列表
+        const bgColors = [
+            'lightpink', 'skyblue', 'lightgreen', 'lavender',
+            'lightyellow', 'plum', 'coral', 'bisque', 'aquamarine',
+            'mistyrose', 'honeydew', 'lavenderblush', 'oldlace'
+        ];
+
+        // 3. 存储所有弹窗，用于批量关闭（对应Python的threads列表功能）
+        const allTipWindows = [];
+        let createInterval = null; // 定时器标识，用于停止弹窗创建
+
+        // 4. 复刻show_warm_tip函数：创建单个小弹窗
+        function showWarmTip() {
+            const tipWindow = document.createElement('div');
+            tipWindow.className = 'tip-window';
+
+            // 随机选提示语和背景色（和Python random.choice逻辑一致）
+            const randomTip = tips[Math.floor(Math.random() * tips.length)];
+            const randomBg = bgColors[Math.floor(Math.random() * bgColors.length)];
+            tipWindow.textContent = randomTip;
+            tipWindow.style.backgroundColor = randomBg;
+
+            // 随机位置计算（复刻Python的屏幕宽高获取、位置逻辑）
+            const screenWidth = window.innerWidth;
+            const screenHeight = window.innerHeight;
+            const windowWidth = 250;
+            const windowHeight = 60;
+            const x = Math.floor(Math.random() * (screenWidth - windowWidth));
+            const y = Math.floor(Math.random() * (screenHeight - windowHeight));
+            tipWindow.style.left = `${x}px`;
+            tipWindow.style.top = `${y}px`;
+
+            document.body.appendChild(tipWindow);
+            allTipWindows.push(tipWindow);
+        }
+
+        // 5. 调整：减缓弹出速率（原0.005秒→0.1秒），按钮状态同步
+        document.getElementById('start-btn').addEventListener('click', () => {
+            const btn = document.getElementById('start-btn');
+            if (btn.textContent === '点击启动弹窗（按空格键关闭所有）') {
+                // 启动弹窗：清空历史弹窗，开始创建
+                allTipWindows.forEach(win => win.remove());
+                allTipWindows.length = 0;
+
+                const totalWindows = 300;
+                let createdCount = 0;
+                btn.disabled = true;
+                btn.textContent = '正在弹出...（按空格键关闭所有）';
+
+                // 弹出间隔从5ms→100ms（0.1秒），速率更舒缓
+                createInterval = setInterval(() => {
+                    if (createdCount < totalWindows) {
+                        showWarmTip();
+                        createdCount++;
+                    } else {
+                        // 300个窗口创建完，恢复按钮状态
+                        clearInterval(createInterval);
+                        btn.disabled = false;
+                        btn.textContent = '重新启动弹窗（按空格键关闭所有）';
+                    }
+                }, 100); // 核心调整：间隔100ms，速率减缓20倍
+            } else {
+                // 重新启动：先停止当前创建，再执行启动逻辑
+                clearInterval(createInterval);
+                allTipWindows.forEach(win => win.remove());
+                allTipWindows.length = 0;
+                btn.disabled = true;
+                btn.textContent = '正在弹出...（按空格键关闭所有）';
+
+                const totalWindows = 300;
+                let createdCount = 0;
+                createInterval = setInterval(() => {
+                    if (createdCount < totalWindows) {
+                        showWarmTip();
+                        createdCount++;
+                    } else {
+                        clearInterval(createInterval);
+                        btn.disabled = false;
+                        btn.textContent = '重新启动弹窗（按空格键关闭所有）';
+                    }
+                }, 100);
+            }
+        });
+
+        // 6. 复刻空格键关闭功能：停止创建+清除所有弹窗
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                clearInterval(createInterval); // 停止弹窗创建
+                allTipWindows.forEach(win => win.remove()); // 清除已创建弹窗
+                allTipWindows.length = 0;
+
+                // 恢复按钮状态
+                const btn = document.getElementById('start-btn');
+                btn.disabled = false;
+                btn.textContent = '点击启动弹窗（按空格键关闭所有）';
+            }
+        });
+    </script>
+</body>
+</html>
